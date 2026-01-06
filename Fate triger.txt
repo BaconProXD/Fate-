@@ -1,0 +1,345 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "Fate Trigger Hub | Delta 2026",
+   LoadingTitle = "Initializing System...",
+   LoadingSubtitle = "by AI Assistant",
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "FateTriggerConfig",
+      FileName = "Main"
+   }
+})
+
+-- Notifikasi Awal
+Rayfield:Notify({
+   Title = "Script Activated",
+   Content = "Fate Trigger Hub is ready for 2026!",
+   Duration = 6.5,
+   Image = "rewind",
+})
+
+-- Variables
+_G.HitboxSize = 15
+_G.HitboxActive = false
+_G.Wallbang = false
+_G.AntiKill = false
+
+-- ==========================================
+-- TAB 1: COMBAT
+-- ==========================================
+local CombatTab = Window:CreateTab("Combat", 4483362458)
+
+CombatTab:CreateSection("Hitbox Settings")
+
+CombatTab:CreateToggle({
+   Name = "Hitbox Expander",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.HitboxActive = Value
+      task.spawn(function()
+         while _G.HitboxActive do
+            task.wait(0.5)
+            for _, v in pairs(game.Players:GetPlayers()) do
+               pcall(function()
+                  if v ~= game.Players.LocalPlayer and v.Character then
+                     local hrp = v.Character:FindFirstChild("HumanoidRootPart")
+                     if hrp then
+                        hrp.Size = Vector3.new(_G.HitboxSize, _G.HitboxSize, _G.HitboxSize)
+                        hrp.Transparency = 0.7
+                        hrp.CanCollide = false
+                     end
+                  end
+               end)
+            end
+         end
+      end)
+   end,
+})
+
+CombatTab:CreateSlider({
+   Name = "Hitbox Size",
+   Range = {2, 50},
+   Increment = 1,
+   CurrentValue = 15,
+   Callback = function(Value)
+      _G.HitboxSize = Value
+   end,
+})
+
+CombatTab:CreateSection("Shooting")
+
+CombatTab:CreateToggle({
+   Name = "Shoot Through Walls (Wallbang)",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.Wallbang = Value
+      pcall(function()
+         for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and not obj:IsDescendantOf(game.Players:GetPlayers()) then
+               if obj.CanCollide == true then
+                  obj.CanCollide = not Value
+               end
+            end
+         end
+      end)
+   end,
+})
+
+-- ==========================================
+-- TAB 2: PLAYER & PROTECTION
+-- ==========================================
+local PlayerTab = Window:CreateTab("Player", 4483362458)
+
+PlayerTab:CreateToggle({
+   Name = "Anti-Kill (Auto TP on Damage)",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.AntiKill = Value
+      local lp = game.Players.LocalPlayer
+      lp.Character.Humanoid.HealthChanged:Connect(function(health)
+         if _G.AntiKill and health < 100 then
+            -- TP ke lokasi tinggi di langit untuk kabur
+            lp.Character.HumanoidRootPart.CFrame = lp.Character.HumanoidRootPart.CFrame * CFrame.new(0, 500, 0)
+            Rayfield:Notify({Title = "Anti-Kill", Content = "Danger detected! Teleporting...", Duration = 3, Image = "rewind"})
+         end
+      end)
+   end,
+})
+
+PlayerTab:CreateToggle({
+   Name = "Noclip",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.Noclip = Value
+      game:GetService("RunService").Stepped:Connect(function()
+         if _G.Noclip and game.Players.LocalPlayer.Character then
+            for _, v in pairs(game.Players.LocalPlayer.Character:GetDescendants()) do
+               if v:IsA("BasePart") then v.CanCollide = false end
+            end
+         end
+      end)
+   end,
+})
+
+-- ==========================================
+-- TAB 3: VISUALS
+-- ==========================================
+local VisualTab = Window:CreateTab("Visual", 4483362458)
+
+VisualTab:CreateToggle({
+   Name = "Highlight ESP",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.ESP = Value
+      task.spawn(function()
+         while _G.ESP do
+            task.wait(1)
+            for _, p in pairs(game.Players:GetPlayers()) do
+               if p ~= game.Players.LocalPlayer and p.Character then
+                  if not p.Character:FindFirstChild("FateHighlight") then
+                     local hl = Instance.new("Highlight", p.Character)
+                     hl.Name = "FateHighlight"
+                     hl.FillColor = Color3.fromRGB(255, 0, 0)
+                  end
+               end
+            end
+         end
+      end)
+   end,
+})
+
+VisualTab:CreateToggle({
+   Name = "Name ESP",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.NameESP = Value
+      -- Logika sederhana Name ESP menggunakan BillboardGui
+      task.spawn(function()
+         while _G.NameESP do
+            task.wait(1)
+            for _, p in pairs(game.Players:GetPlayers()) do
+               if p ~= game.Players.LocalPlayer and p.Character and not p.Character.Head:FindFirstChild("FateName") then
+                  local bill = Instance.new("BillboardGui", p.Character.Head)
+                  bill.Name = "FateName"
+                  bill.Size = UDim2.new(0, 100, 0, 50)
+                  bill.AlwaysOnTop = true
+                  local lbl = Instance.new("TextLabel", bill)
+                  lbl.Text = p.Name
+                  lbl.Size = UDim2.new(1, 0, 1, 0)
+                  lbl.BackgroundTransparency = 1
+                  lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+               end
+            end
+         end
+      end)
+   end,
+})
+
+Rayfield:LoadConfiguration()
+local MainTab = Window:CreateTab("Main", 4483362458)
+
+MainTab:CreateSection("Hitbox Expander")
+
+MainTab:CreateToggle({
+   Name = "Enable Hitbox Expander",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.HitboxActive = Value
+      if Value then
+         Rayfield:Notify({Title = "Hitbox", Content = "Hitbox Expander Enabled", Duration = 6.5, Image = "rewind"})
+      end
+      task.spawn(function()
+         while _G.HitboxActive do
+            task.wait(0.5)
+            for _, v in pairs(game.Players:GetPlayers()) do
+               pcall(function()
+                  if v ~= game.Players.LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                     local hrp = v.Character.HumanoidRootPart
+                     hrp.Size = Vector3.new(_G.HitboxSize, _G.HitboxSize, _G.HitboxSize)
+                     hrp.Transparency = 0.7
+                     hrp.CanCollide = false
+                  end
+               end)
+            end
+         end
+      end)
+   end,
+})
+
+MainTab:CreateSlider({
+   Name = "Hitbox Size",
+   Range = {2, 50},
+   Increment = 1,
+   Suffix = "Studs",
+   CurrentValue = 15,
+   Callback = function(Value)
+      _G.HitboxSize = Value
+   end,
+})
+
+MainTab:CreateSection("Auto Farm")
+
+MainTab:CreateToggle({
+   Name = "Auto Farm (TP & Hit)",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.AutoFarm = Value
+      if Value then
+         Rayfield:Notify({Title = "Auto Farm", Content = "Starting Auto Farm...", Duration = 6.5, Image = "rewind"})
+      end
+      task.spawn(function()
+         local vim = game:GetService("VirtualInputManager")
+         while _G.AutoFarm do
+            task.wait(0.1)
+            pcall(function()
+               for _, v in pairs(game.Players:GetPlayers()) do
+                  if v ~= game.Players.LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = v.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3)
+                     vim:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+                     task.wait(0.05)
+                     vim:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+                  end
+               end
+            end)
+         end
+      end)
+   end,
+})
+
+-- ==========================================
+-- TAB 2: PLAYER
+-- ==========================================
+local PlayerTab = Window:CreateTab("Player", 4483362458)
+
+PlayerTab:CreateSlider({
+   Name = "WalkSpeed",
+   Range = {16, 250},
+   Increment = 1,
+   CurrentValue = 16,
+   Callback = function(Value)
+      pcall(function() game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = Value end)
+   end,
+})
+
+PlayerTab:CreateSlider({
+   Name = "Jump Power",
+   Range = {50, 500},
+   Increment = 1,
+   CurrentValue = 50,
+   Callback = function(Value)
+      pcall(function() 
+         game.Players.LocalPlayer.Character.Humanoid.UseJumpPower = true
+         game.Players.LocalPlayer.Character.Humanoid.JumpPower = Value 
+      end)
+   end,
+})
+
+PlayerTab:CreateToggle({
+   Name = "Noclip",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.Noclip = Value
+      game:GetService("RunService").Stepped:Connect(function()
+         if _G.Noclip and game.Players.LocalPlayer.Character then
+            for _, v in pairs(game.Players.LocalPlayer.Character:GetDescendants()) do
+               if v:IsA("BasePart") then v.CanCollide = false end
+            end
+         end
+      end)
+   end,
+})
+
+-- ==========================================
+-- TAB 3: VISUAL
+-- ==========================================
+local VisualTab = Window:CreateTab("Visual", 4483362458)
+
+VisualTab:CreateToggle({
+   Name = "Highlight ESP",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.HESP = Value
+      task.spawn(function()
+         while _G.HESP do
+            task.wait(1)
+            for _, p in pairs(game.Players:GetPlayers()) do
+               if p ~= game.Players.LocalPlayer and p.Character then
+                  if not p.Character:FindFirstChild("RayHighlight") then
+                     local hl = Instance.new("Highlight", p.Character)
+                     hl.Name = "RayHighlight"
+                     hl.FillColor = Color3.fromRGB(255, 0, 0)
+                  end
+               end
+            end
+         end
+      end)
+   end,
+})
+
+VisualTab:CreateToggle({
+   Name = "Trace ESP",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.Tracers = Value
+      Rayfield:Notify({Title = "Visual", Content = "Trace ESP: " .. tostring(Value), Duration = 6.5, Image = "rewind"})
+   end,
+})
+
+-- ==========================================
+-- TAB 4: MISC
+-- ==========================================
+local MiscTab = Window:CreateTab("Misc", 4483362458)
+
+MiscTab:CreateSection("Credits")
+MiscTab:CreateLabel("Script Optimized for Delta 2026")
+MiscTab:CreateLabel("UI: Rayfield Library")
+
+MiscTab:CreateButton({
+   Name = "Destroy UI",
+   Callback = function()
+      Rayfield:Destroy()
+   end,
+})
+
+Rayfield:LoadConfiguration()
